@@ -1,6 +1,6 @@
 # Middleware FatFS MCU Component
 
-![tag](https://img.shields.io/badge/tag-r0.16_stm32cube_20260904-brightgreen.svg)
+![tag](https://img.shields.io/badge/tag-r0.16_stm32cube_20261120-brightgreen.svg)
 
 ## Overview
 

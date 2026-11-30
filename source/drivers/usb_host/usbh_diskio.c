@@ -50,6 +50,13 @@ static DSTATUS USBH_initialize(BYTE lun)
 {
   /* CAUTION : USB Host library has to be initialized in the application */
 
+  MSC_LUNTypeDef info;
+
+  /* Refuse a drive whose block size FatFs is not built for */
+  if ((USBH_MSC_GetLUNInfo(&hUsb_Host, lun, &info) != USBH_OK) || (info.capacity.block_size < FF_MIN_SS) || (info.capacity.block_size > FF_MAX_SS))
+  {
+    return STA_NOINIT;
+  }
   return RES_OK;
 }
 
@@ -93,6 +100,11 @@ static DRESULT USBH_read(BYTE lun, BYTE *buff, LBA_t sector, UINT count)
     USBH_ErrLog("The Data buffer buff should be different to NULL");
   }
 
+  if ((USBH_MSC_GetLUNInfo(&hUsb_Host, lun, &info) != USBH_OK) || (info.capacity.block_size > FF_MAX_SS))
+  {
+    return RES_ERROR;
+  }
+
   if (!((DWORD)buff & 3) && (((HCD_HandleTypeDef *)hUsb_Host.pData)->Init.dma_enable))
   {
     while ((count--) && (status == USBH_OK))
@@ -101,7 +113,7 @@ static DRESULT USBH_read(BYTE lun, BYTE *buff, LBA_t sector, UINT count)
 
       if (status == USBH_OK)
       {
-        USBH_memcpy(&buff[count * FF_MAX_SS] ,scratch, FF_MAX_SS);
+        USBH_memcpy(&buff[count * info.capacity.block_size], scratch, info.capacity.block_size);
       }
       else
       {
@@ -159,12 +171,17 @@ static DRESULT USBH_write(BYTE lun, const BYTE *buff, LBA_t sector, UINT count)
     USBH_ErrLog("The Data buffer buff should be different to NULL");
   }
 
+  if ((USBH_MSC_GetLUNInfo(&hUsb_Host, lun, &info) != USBH_OK) || (info.capacity.block_size > FF_MAX_SS))
+  {
+    return RES_ERROR;
+  }
+
   if (!((DWORD)buff & 3) && (((HCD_HandleTypeDef *)hUsb_Host.pData)->Init.dma_enable))
   {
 
     while (count--)
     {
-      memcpy (scratch, &buff[count * FF_MAX_SS], FF_MAX_SS);
+      memcpy (scratch, &buff[count * info.capacity.block_size], info.capacity.block_size);
 
       status = USBH_MSC_Write(&hUsb_Host, lun, sector + count, (BYTE *)scratch, 1) ;
       if (status == USBH_FAIL)
